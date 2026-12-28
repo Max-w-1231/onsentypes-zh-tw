@@ -756,6 +756,22 @@
     1★ 極不建議（都會核心區或嚴格管制）
   </div>
 
+  <div id="score-info-pop" class="info-pop" style="width:min(360px,calc(100vw - 24px));" role="tooltip">
+    <strong>♨️ 綜合溫泉特色推薦度（評分定義）</strong><br>
+    此指標<strong>僅評析「天然溫泉泉質稀有度與供湯條件」</strong>，<strong>不含</strong>景觀（如富士山／海景）、餐飲、客房與服務評價。服務與景觀頂級的名宿若屬一般供湯條件，此分數可能為 3.0–3.4；住客綜合評價請見下方 Google 與各大訂房網實時星等。
+    <hr>
+    <strong>📊 客觀計分公式（基準 3.0，上限 5.0）</strong><br>
+    ・基準分 <strong>3.0</strong>（符合日本溫泉法之天然溫泉）<br>
+    ・源泉掛流 <strong>+0.8</strong>　｜　秘湯守護會名宿 <strong>+0.5</strong><br>
+    ・自然湧出 <strong>+0.4</strong>　｜　原站精選名宿 <strong>+0.4</strong><br>
+    ・特色湯色／天然濁湯 <strong>+0.3</strong><br>
+    ・高辨識度稀有泉質（強酸／強鹼／碘／碳酸／氡）<strong>+0.2</strong><br>
+    ・歷史名湯區 <strong>+0.2</strong>　｜　可飲泉 <strong>+0.1</strong>
+    <hr>
+    <strong>🏅 分數區間對照</strong><br>
+    4.5–5.0 極力推薦 ｜ 4.0–4.4 高度推薦 ｜ 3.5–3.9 推薦造訪 ｜ 3.0–3.4 標準溫泉體驗
+  </div>
+
   <dialog id="dlg-imgbox" class="imgbox">
     <div class="ib-inner">
       <div class="ib-stage">
@@ -2561,15 +2577,16 @@
                 <div class="score-card">
                   <div class="score-top">
                     <div>
-                      <div style="font-size:12px;color:var(--ink-2);font-weight:700;">綜合溫泉特色推薦度（依實測泉質與條件評析）</div>
+                      <div style="font-size:12px;color:var(--ink-2);font-weight:700;">綜合溫泉特色推薦度（依實測泉質與條件評析）<button type="button" class="info-tip" data-score-info aria-label="綜合溫泉特色推薦度評分定義">i</button></div>
                       <div class="score-stars num">${sc.stars} ${sc.score.toFixed(1)} / 5.0</div>
                     </div>
                     <div class="score-tier">${pb.tier}</div>
                   </div>
                   <div style="font-size:var(--text-sm);color:var(--ink);font-weight:600;">${sc.verdict}</div>
                   ${sc.reasons.length ? `<div class="score-reasons">${sc.reasons.map(r => `<span class="hl-pill">${r}</span>`).join("")}</div>` : ""}
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);margin-top:4px;">
-                    <span>Google 實時星等：</span>
+                  <div style="font-size:11.5px;color:var(--ink-2);margin:4px 0 6px;line-height:1.45;">※ 此分數僅反映泉質與供湯條件（不含景觀、餐食與服務）；住客綜合滿意度請參考下方實時星等：</div>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);">
+                    <span>Google 住客實時星等：</span>
                     <a href="${gmaps}" target="_blank" rel="noopener">查看 Google 地圖星等與住客評論 ↗</a>
                   </div>
                 </div>
@@ -3026,33 +3043,69 @@
         else if (e.key === "ArrowRight") { lbIdx = (lbIdx + 1) % lbList.length; renderLightbox(); }
       });
 
-      // Transport rating definition tooltip
+      // Unified definition tooltips (Transport rating & Onsen score definition)
       const trPop = document.getElementById("tr-info-pop");
-      function showTrPop(el) {
+      const scorePop = document.getElementById("score-info-pop");
+      let lastPopOpenAt = 0;
+      let lastPopBtn = null;
+      function hideAllInfoPops() {
+        trPop.classList.remove("show");
+        scorePop.classList.remove("show");
+        lastPopBtn = null;
+      }
+      function showInfoPop(pop, el) {
+        hideAllInfoPops();
         const r = el.getBoundingClientRect();
-        trPop.classList.add("show");
-        const pw = trPop.offsetWidth || 320, ph = trPop.offsetHeight || 220;
-        const left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left - 20));
-        const top = (r.bottom + 8 + ph < window.innerHeight) ? (r.bottom + 8) : Math.max(12, r.top - ph - 8);
-        trPop.style.left = left + "px";
-        trPop.style.top = top + "px";
+        pop.classList.add("show");
+        lastPopOpenAt = Date.now();
+        lastPopBtn = el;
+        const pw = pop.offsetWidth || 340, ph = pop.offsetHeight || 240;
+        const left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left - 24));
+        const top = (r.bottom + 8 + ph < window.innerHeight)
+          ? (r.bottom + 8)
+          : Math.max(12, Math.min(window.innerHeight - ph - 12, r.top - ph - 8));
+        pop.style.left = left + "px";
+        pop.style.top = top + "px";
       }
       document.addEventListener("pointerover", e => {
-        const t = e.target.closest("[data-tr-info]");
-        if (t) showTrPop(t);
+        if (e.pointerType === "touch") return;
+        const tTr = e.target.closest("[data-tr-info]");
+        if (tTr) { showInfoPop(trPop, tTr); return; }
+        const tSc = e.target.closest("[data-score-info]");
+        if (tSc) { showInfoPop(scorePop, tSc); }
       });
       document.addEventListener("pointerout", e => {
+        if (e.pointerType === "touch") return;
         if (e.target.closest("[data-tr-info]")) trPop.classList.remove("show");
+        if (e.target.closest("[data-score-info]")) scorePop.classList.remove("show");
+      });
+      document.addEventListener("scroll", hideAllInfoPops, true);
+      document.addEventListener("focusin", e => {
+        const tTr = e.target.closest("[data-tr-info]");
+        if (tTr) { showInfoPop(trPop, tTr); return; }
+        const tSc = e.target.closest("[data-score-info]");
+        if (tSc) { showInfoPop(scorePop, tSc); }
+      });
+      document.addEventListener("focusout", e => {
+        if (e.target.closest("[data-tr-info]")) trPop.classList.remove("show");
+        if (e.target.closest("[data-score-info]")) scorePop.classList.remove("show");
       });
       document.addEventListener("click", e => {
-        const t = e.target.closest("[data-tr-info]");
-        if (t) {
+        const tTr = e.target.closest("[data-tr-info]");
+        if (tTr) {
           e.stopPropagation();
-          if (trPop.classList.contains("show")) trPop.classList.remove("show");
-          else showTrPop(t);
-        } else {
-          trPop.classList.remove("show");
+          if (trPop.classList.contains("show") && (lastPopBtn !== tTr || Date.now() - lastPopOpenAt > 350)) hideAllInfoPops();
+          else if (!trPop.classList.contains("show")) showInfoPop(trPop, tTr);
+          return;
         }
+        const tSc = e.target.closest("[data-score-info]");
+        if (tSc) {
+          e.stopPropagation();
+          if (scorePop.classList.contains("show") && (lastPopBtn !== tSc || Date.now() - lastPopOpenAt > 350)) hideAllInfoPops();
+          else if (!scorePop.classList.contains("show")) showInfoPop(scorePop, tSc);
+          return;
+        }
+        hideAllInfoPops();
       });
 
       document.getElementById("sheet-close").addEventListener("click", closeFloatSheet);
